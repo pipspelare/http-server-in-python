@@ -1,20 +1,6 @@
-CRLF = "\r\n"
+import static
 
-status_code_switches = {"OK": "200",
-                        "Found": "302",
-                        "Bad Request": "400",
-                        "Not Found": "404",
-                        "Method Not Allowed": "405",
-                        "Server Error": "500"}
-HTTP_METHODS = ("GET",
-                "POST",
-                "PUT",
-                "DELETE",
-                "HEAD",
-                "OPTIONS",
-                "CONNECT",
-                "TRACE",
-                "PATCH")
+CRLF = "\r\n"
 
 
 class request_processing:
@@ -26,49 +12,75 @@ class request_processing:
         first_line = headers[0].split(" ")
         return first_line[0], first_line[1]
 
+    def define_codec(path):
+        if path == '/':
+            return "root"
+        path_list = list(path)
+        path_list.reverse()
+        codec = []
+
+        for i in range(len(path_list)):
+            if path_list[i] == '.':
+                break
+            codec.append(path_list[i])
+
+        codec.reverse()
+        codec = "".join(codec)
+        return codec
+
     def define_contents_served(path: str,
                                method: str,
                                status_code: str,
-                               response_headers) -> str | str:
+                               codec: str):
 
-        if method not in HTTP_METHODS:
-            served_file = open("html/405.html")
-            content_served = served_file.read()
+        if method not in static.HTTP_METHODS:
+            served_file = open("www/html/405.html")
+            content_served = served_file.read().encode()
             served_file.close()
+            codec = "html"
             status_code = "Method Not Allowed"
-            return content_served, status_code, response_headers
-
-        if path == "/favicon.ico":
-            status_code = "Found"
-            response_headers += "Location: http://onlinefavicon.com/icons/82/1413825682-6361.ico"
-            content_served = ""
-            return content_served, status_code, response_headers
+            return content_served, status_code, codec
 
         try:
-            served_file = open(f"html{path}")
-            content_served = served_file.read()
+            if codec in static.BINARY:
+                served_file = open(f"www/{path}", "rb")
+                content_served = served_file.read()
+            elif codec == "root":
+                served_file = open("www/index.html")
+                content_served = served_file.read().encode()
+            else:
+                served_file = open(f"www/{path}")
+                content_served = served_file.read().encode()
+
             served_file.close()
             status_code = "OK"
-            return content_served, status_code, response_headers
+            return content_served, status_code, codec
 
         except FileNotFoundError:
-            served_file = open("html/404.html")
-            content_served = served_file.read()
-            served_file.close()
+            content_served = static.DEFAULT_404.encode()
             status_code = "Not Found"
-            return content_served, status_code, response_headers
+            codec = "html"
+            return content_served, status_code, codec
 
         except IsADirectoryError:
-            content_served = ""
-            status_code = "Found"
-            response_headers += "Location: /index.html"
-            return content_served, status_code, response_headers
+            served_file = open("www/html/403.html")
+            content_served = served_file.read().encode()
+            status_code = "Forbidden"
+            codec = "html"
+            return content_served, status_code, codec
 
-    def define_response_headers(status, content, response, response_headers):
-        response += f"HTTP/1.1 {status_code_switches[status]} {status}{CRLF}"
-        if response_headers:
-            response += f"{response_headers}{CRLF}{CRLF}"
-        else:
-            response += CRLF
-        response += content
-        return response
+    def define_response_headers(status, codec, path):
+        response_headers = []
+
+        try:
+            response_headers.append(f"Content-Type: {static.CODECS[codec]}{CRLF}")
+
+        except KeyError:
+            codec = "html"
+            response_headers.append(f"Content-Type: {static.CODECS[codec]}{CRLF}")
+
+        response_headers.append(f"HTTP/1.1 {static.STATUS_SWITCHES[status]} {status}{CRLF}")
+        response_headers.reverse()
+        response_headers.append(CRLF)
+
+        return "".join(response_headers)

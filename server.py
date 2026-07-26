@@ -1,47 +1,38 @@
-import socket
 from processing import request_processing as req_proc
 
-HOST = "localhost"
-PORT = 9091
 
-contents_served, status_code, response_headers, response = str(), str(), str(), str()
+def main(server_sock, HOST, PORT):
+    while True:
+        try:
+            client_socket, client_address = server_sock.accept()
+            request = client_socket.recv(1500).decode()
 
-server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            status_code, response_headers, response = "", "", b""
 
-server_sock.bind((HOST, PORT))
+            print(f"Got a request from {client_address}\n")
+            print(f"REQUEST::::::::\n\n{request}")
 
-server_sock.listen(5)
+            request_headers = req_proc.split_headers(request)
+            method, path = req_proc.get_method_and_path(request_headers)
+            codec = req_proc.define_codec(path)
 
-print(f"listening on {HOST}:{PORT}")
+            contents_served, status_code, codec = req_proc.define_contents_served(path,
+                                                                                  method,
+                                                                                  status_code,
+                                                                                  codec)
 
-while True:
-    try:
-        client_socket, client_address = server_sock.accept()
-        request = client_socket.recv(1500).decode()
+            response_headers = req_proc.define_response_headers(status_code,
+                                                                codec,
+                                                                path)
 
-        print(f"Got a request from {client_socket}, \nAddress: {client_address}\n")
-        print(f"REQUEST::::::::\n\n{request}")
+            response = response_headers.encode() + contents_served
 
-        headers = req_proc.split_headers(request)
-        method, path = req_proc.get_method_and_path(headers)
-        print(method, path)
+            client_socket.sendall(response)
+            client_socket.close()
 
-        contents_served, status_code, response_headers = req_proc.define_contents_served(
-                                                            path,
-                                                            method,
-                                                            status_code,
-                                                            response_headers)
+            response = ""
+            response_headers = ""
 
-        response = req_proc.define_response_headers(status_code,
-                                                    contents_served,
-                                                    response,
-                                                    response_headers)
-        client_socket.sendall(response.encode())
-        client_socket.close()
-
-        response = ""
-        response_headers = ""
-    except KeyboardInterrupt:
-        print("\nQuitting peacefully...")
-        quit()
+        except KeyboardInterrupt:
+            print("\n\nQuitting peacefully...")
+            quit()
