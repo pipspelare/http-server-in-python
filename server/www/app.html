@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Manager</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0f172a, #111827);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    p {
+      color: var(--muted);
+      margin-top: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+    }
+
+    input, button, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      font-size: 14px;
+      margin: 6px 0 10px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      border: none;
+      font-weight: 700;
+    }
+
+    button:hover {
+      filter: brightness(1.05);
+    }
+
+    .danger {
+      background: var(--danger);
+    }
+
+    .secondary {
+      background: #334155;
+    }
+
+    .success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .row > * {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .users {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .user {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .user strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .actions button {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    pre {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 160px;
+      margin: 0;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: -4px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>User Manager</h1>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Create User</h2>
+        <input id="createName" placeholder="Name" />
+        <input id="createEmail" placeholder="Email" type="email" />
+        <input id="createPassword" placeholder="Password" type="password" />
+        <button onclick="handleCreateUser()">Create user</button>
+      </div>
+
+      <div class="card">
+        <h2>Login</h2>
+        <input id="loginEmail" placeholder="Email" type="email" />
+        <input id="loginPassword" placeholder="Password" type="password" />
+        <button onclick="handleLogin()">Login</button>
+      </div>
+
+      <div class="card">
+        <h2>Change Username</h2>
+        <input id="changeUserId" placeholder="User ID" />
+        <input id="changeUserEmail" placeholder="Email" />
+        <input id="changeUsername" placeholder="New username" />
+        <button onclick="handleChangeUsername()">Change username</button>
+        <div class="hint">Uses <code>/api/change_username/{username}</code> with JSON body <code>{ id }</code>.</div>
+      </div>
+
+      <div class="card">
+        <h2>Delete User</h2>
+        <input id="deleteUserId" placeholder="User ID" />
+        <button class="danger" onclick="handleDeleteUser()">Delete user</button>
+      </div>
+
+      <div class="card">
+        <h2>Public Users</h2>
+        <div class="actions">
+          <button class="secondary" onclick="loadPublicUsers()">Refresh public list</button>
+        </div>
+        <div id="publicUsers" class="users"></div>
+      </div>
+
+      <div class="card">
+        <h2>Admin panel</h2>
+        <div class="actions">
+          <button class="secondary" onclick="loadAdminUsers()">Refresh admin panel list</button>
+        </div>
+        <div id="Users" class="users"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Response</h2>
+      <pre id="output">Ready.</pre>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+</body>
+</html>

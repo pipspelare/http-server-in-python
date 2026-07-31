@@ -1,0 +1,30 @@
+version: '0.1'
+
+services:
+  db:
+    image: postgres
+    environment:
+      POSTGRES_PASSWORD: admin
+    volumes:
+      - db_data:/var/lib/postgresql/
+
+  backend:
+    build: ./api
+    ports:
+      - "9092:9092"
+    environment:
+      DATABASE_URL: postgresql://postgres:admin@db:5432/postgres
+    depends_on:
+      - db
+
+  server:
+    build: ./server
+    ports:
+      - "9091:9091"
+    environment:
+      BACKEND_URL: http://backend:9092
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
